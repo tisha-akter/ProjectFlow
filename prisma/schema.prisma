@@ -1,0 +1,146 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String
+  avatar    String?
+  password  String
+  bio       String?
+  location  String?
+  website   String?
+  company   String?
+  title     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  ownedBoards    Board[]     @relation("BoardOwner")
+  memberBoards   Board[]     @relation("BoardMembers")
+  assignedCards  Card[]      @relation("CardAssignees")
+  attachments    Attachment[]
+  createdCards   Card[]      @relation("CardCreator")
+  createdLists   List[]      @relation("ListCreator")
+  createdBoards  Board[]     @relation("BoardCreator")
+
+  @@map("users")
+}
+
+model Board {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  color       String?  @default("#3B82F6")
+  isPublic    Boolean  @default(false)
+  ownerId     String
+  createdById String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  owner     User   @relation("BoardOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  createdBy User   @relation("BoardCreator", fields: [createdById], references: [id])
+  members   User[] @relation("BoardMembers")
+  lists     List[]
+  labels    Label[]
+
+  @@map("boards")
+}
+
+model List {
+  id          String   @id @default(cuid())
+  title       String
+  position    Int
+  boardId     String
+  createdById String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  board     Board @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  createdBy User  @relation("ListCreator", fields: [createdById], references: [id])
+  cards     Card[]
+
+  @@map("lists")
+}
+
+model Card {
+  id          String    @id @default(cuid())
+  title       String
+  description String?
+  position    Int
+  dueDate     DateTime?
+  listId      String
+  createdById String
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  // Relations
+  list        List         @relation(fields: [listId], references: [id], onDelete: Cascade)
+  createdBy   User         @relation("CardCreator", fields: [createdById], references: [id])
+  assignees   User[]       @relation("CardAssignees")
+  labels      Label[]      @relation("CardLabels")
+  attachments Attachment[]
+  aiTags      AITag[]
+
+  @@map("cards")
+}
+
+model Label {
+  id      String @id @default(cuid())
+  name    String
+  color   String
+  boardId String
+
+  // Relations
+  board Board  @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  cards Card[] @relation("CardLabels")
+
+  @@map("labels")
+}
+
+model Attachment {
+  id           String   @id @default(cuid())
+  name         String
+  url          String
+  size         Int
+  mimeType     String
+  cardId       String
+  uploadedById String
+  createdAt    DateTime @default(now())
+
+  // Metadata
+  width       Int?
+  height      Int?
+  duration    Int?
+  textContent String? // For AI search
+
+  // Relations
+  card       Card @relation(fields: [cardId], references: [id], onDelete: Cascade)
+  uploadedBy User @relation(fields: [uploadedById], references: [id])
+
+  @@map("attachments")
+}
+
+model AITag {
+  id         String   @id @default(cuid())
+  name       String
+  confidence Float
+  cardId     String
+  createdAt  DateTime @default(now())
+
+  // Relations
+  card Card @relation(fields: [cardId], references: [id], onDelete: Cascade)
+
+  @@map("ai_tags")
+}
